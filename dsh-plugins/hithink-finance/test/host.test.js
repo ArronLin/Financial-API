@@ -139,13 +139,20 @@ test('registers the packaged CLI skills and the DSH presentation skill with usab
   await mountFinanceSkills({ skills: { register: (skill) => registrations.push(skill) } }, directory);
   const entries = await readdir(join(directory, 'skills'), { withFileTypes: true });
   const cliSkills = entries.filter((entry) => entry.isDirectory()).map(({ name }) => name);
-  assert.ok(cliSkills.includes('hithink-finance-market'));
+  const { version } = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
+  const [major, minor, patch] = version.split('.').map(Number);
+  const entrySkill = major === 0 && minor === 2 && patch < 9 ? 'hithink-finance-market' : 'hithink-finance-cli';
+  assert.ok(cliSkills.includes(entrySkill), `Missing CLI skill for ${version}: ${entrySkill}`);
   assert.deepEqual(registrations.map(({ name }) => name).sort(), [...cliSkills, 'hithink-finance-dsh'].sort());
   for (const skill of registrations) {
     assert.equal(skill.resourceBase.path, dirname(skill.path));
     const content = await readFile(skill.path, 'utf8');
     assert.ok(skill.content.trim() && skill.description.trim(), skill.name);
     assert.ok(content.includes(skill.content) && content.includes(skill.description), skill.name);
+    for (const match of skill.content.matchAll(/\]\((references\/[^)#]+)(?:#[^)]*)?\)/gu)) {
+      const reference = await readFile(join(skill.resourceBase.path, match[1]), 'utf8');
+      assert.ok(reference.trim(), `${skill.name}: ${match[1]}`);
+    }
   }
   assert.ok(registrations.find(({ name }) => name === 'hithink-finance-dsh').content.includes('hithink_finance_render'));
 });

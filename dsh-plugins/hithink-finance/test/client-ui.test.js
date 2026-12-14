@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { keyedRows } from '../src/client/row-keys.js';
 
 const bundled = await build({
-  stdin: { contents: "export { FinanceToolView } from './src/client/result.js'; export { RenderCard } from './src/client/render-card.js'; export { Account } from './src/client/account.js'; export { FinancialChart } from './src/client/charts.js';",
+  stdin: { contents: "export { FinanceToolView } from './src/client/result.js'; export { RenderCard } from './src/client/render-card.js'; export { Account } from './src/client/account.js'; export { FinancialChart } from './src/client/charts.js'; export { DocsReference } from './src/client/docs-reference.js';",
     resolveDir: fileURLToPath(new URL('../', import.meta.url)) },
   bundle: true, write: false, format: 'cjs', platform: 'node',
   external: ['react', 'echarts/*', 'lightweight-charts'], loader: { '.png': 'dataurl' },
@@ -57,6 +57,64 @@ const text = (value) => {
   if (Array.isArray(value)) return value.map(text).join('');
   return value && typeof value === 'object' ? text(value.children) : value === false || value == null ? '' : String(value);
 };
+
+test('documentation keeps its embedded guest frame and displays a safe clickable fallback for blocked Web popups', () => {
+  const listeners = new Map();
+  const frameWindow = {};
+  const browser = { open: () => null,
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: (type, listener) => { assert.equal(listeners.get(type), listener); listeners.delete(type); } };
+  const ui = mount({ window: browser, element: { contentWindow: frameWindow },
+    location: { protocol: 'http:', origin: 'http://127.0.0.1:31874' } });
+  const output = ui.render('DocsReference', { isVisible: true });
+  const frame = nodes(output, (node) => node.type === 'iframe')[0];
+  assert.equal(frame.props.src, 'https://fuyao.aicubes.cn/docs/?embed=dsh');
+  assert.equal(frame.props.name, 'hithink-finance-dsh-docs|http://127.0.0.1:31874');
+  assert.equal(frame.props.sandbox, 'allow-scripts allow-same-origin allow-forms');
+  assert.equal(frame.props.referrerPolicy, 'no-referrer');
+  const [dispose] = ui.flushEffects();
+  listeners.get('message')({ origin: 'https://fuyao.aicubes.cn', source: frameWindow,
+    data: { type: 'hithink-finance:open-external', path: '/admin/' } });
+  const fallback = ui.updates.at(-1).value;
+  assert.equal(fallback, 'https://fuyao.aicubes.cn/admin/');
+  const withFallback = ui.render('DocsReference', { isVisible: true }, [fallback]);
+  const link = nodes(withFallback, (node) => node.type === 'a')[0];
+  assert.equal(link.props.href, fallback);
+  assert.equal(link.props.target, '_blank');
+  assert.equal(link.props.rel, 'noopener noreferrer');
+  dispose();
+  assert.equal(listeners.size, 0);
+});
+
+test('hidden documentation installs no external navigation listener', () => {
+  const ui = mount({ window: { addEventListener() { assert.fail('Hidden documentation must not listen.'); } } });
+  ui.render('DocsReference', { isVisible: false });
+  ui.flushEffects();
+});
+
+test('documentation recognizes both Desktop bridges and dsh-app pages when opening the system browser', () => {
+  for (const environment of [
+    { dshDesktop: {}, location: { origin: 'dsh-app://app' } },
+    { location: { protocol: 'dsh-app:', origin: 'null' } },
+  ]) {
+    let receive;
+    const calls = [];
+    const frameWindow = {};
+    const ui = mount({ ...environment, element: { contentWindow: frameWindow }, window: {
+      open: (...args) => { calls.push(args); return null; },
+      addEventListener: (_type, listener) => { receive = listener; }, removeEventListener() {},
+    } });
+    const output = ui.render('DocsReference', { isVisible: true });
+    assert.equal(nodes(output, (node) => node.type === 'iframe')[0].props.name,
+      'hithink-finance-dsh-docs|dsh-app://app');
+    const [dispose] = ui.flushEffects();
+    receive({ origin: 'https://fuyao.aicubes.cn', source: frameWindow,
+      data: { type: 'hithink-finance:open-external', path: '/admin/' } });
+    assert.equal(ui.updates.at(-1).value, null);
+    assert.deepEqual(calls, [['https://fuyao.aicubes.cn/admin/', '_blank', 'noopener,noreferrer']]);
+    dispose();
+  }
+});
 
 test('row identities survive reordering and preserve missing and duplicated identities', () => {
   const rows = [{ thscode: '600000.SH', price: 10 }, { thscode: null, price: 20 }, { thscode: null, price: 30 }, { thscode: null, price: 20 }];

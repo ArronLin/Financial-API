@@ -2,11 +2,11 @@ import { createElement as h, useCallback, useEffect, useId, useLayoutEffect, use
 import { QUICK_START_PROMPT, QUICK_START_TITLE } from '../shared/quick-start.js';
 import { Account, FinancePanelIcon } from './account.js';
 import { DataSettings } from './data-settings.js';
+import { DocsReference } from './docs-reference.js';
 import { OfficialLiveBoard } from './official-live-board.js';
 import { acceptsFramePort, buildInteractiveDocument, buildOfficialSample, buildPageDocument } from './workbench-frame.js';
 import { samplePreviews } from './workbench-sample-previews.js';
 
-const docsUrl = 'https://fuyao.aicubes.cn/docs/';
 const gallery = { view: 'templates' };
 const pages = { view: 'pages' };
 const galleryTitle = '案例游廊';
@@ -769,8 +769,7 @@ export function FinanceWorkbench({
           'aria-hidden': !selected || undefined, inert: !selected || undefined, hidden: !selected && !docs,
           className: 'hf-wb-body' + (docs ? ' hf-wb-docs' : ''),
         }, visited.has(section) && (docs
-          ? h('iframe', { className: 'hf-docs-frame', src: docsUrl, title: '同花顺金融数据官方接口文档',
-            referrerPolicy: 'no-referrer', sandbox: 'allow-scripts allow-same-origin allow-forms' })
+          ? h(DocsReference, { isVisible: isVisible && selected })
           : h(Node, { ...props, key: JSON.stringify([view, id, directory]) })));
       })),
   );

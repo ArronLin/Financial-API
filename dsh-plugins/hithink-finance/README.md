@@ -32,7 +32,7 @@
 
 ### 在对话里问行情，直接看图表卡片
 
-直接说出想看的标的、区间和问题，Agent 会用同花顺金融数据 CLI 的领域 Skills 取数、计算并说明口径。下图是用户在 DSH 中询问冰山冷热与九阳股份近一个月行情的实际对话。 [CLI 能力说明](../../hithink-finance-cli/README.md)
+直接说出想看的标的、区间和问题，Agent 会用 `hithink-finance-cli` Skill 取数、计算并说明口径。下图是用户在 DSH 中询问冰山冷热与九阳股份近一个月行情的实际对话。 [CLI 能力说明](../../hithink-finance-cli/README.md)
 
 ![对话中的双股行情提问和 Agent 给出的交易日区间与复权口径](assets/docs/conversation-answer.png)
 
@@ -64,13 +64,13 @@
 
 ### 在端内查看接口文档
 
-点击「接口文档」，就能在 DSH 中查看同花顺金融数据官网，核对接口用途、参数和返回字段。 [官网接口文档](https://fuyao.aicubes.cn/docs/)
+点击「接口文档」，可在 DSH Web 和桌面端以游客身份查阅接口用途、参数和返回字段。登录、API Key 管理、授权和下载会在外部浏览器的官网继续；Web 端打开新标签页，桌面端打开系统浏览器。若浏览器拦截新窗口，点击提示中的「打开官网」继续。 [官网接口文档](https://fuyao.aicubes.cn/docs/)
 
 ![右侧栏内打开的同花顺金融数据官方接口文档](assets/docs/api-reference.png)
 
 ## 安装
 
-插件包名为 `@hithink-tech/dsh-finance`。支持 DSH 0.2.0 及以上版本，以及从 0.2.0-rc.1 起的兼容预发布版本。可在 DSH Web 或 Windows Desktop 使用 npm 或 GitHub Release 安装包。安装时按 npm 的 `latest` 安装金融数据 CLI。本地日线选源从 CLI 0.2.6 起可用。 [npm 包](https://www.npmjs.com/package/@hithink-tech/dsh-finance) · [下载插件 0.1.2](https://github.com/Hithink-Tech-Org/Financial-API/releases/download/dsh-finance-v0.1.2/hithink-tech-dsh-finance-0.1.2.tgz) · [从源码构建](#从源码构建)
+插件包名为 `@hithink-tech/dsh-finance`。支持 DSH 0.2 系列及兼容预发布版本，并适配 DSH 0.3.0-rc.2。可在 DSH Web 或 Windows Desktop 使用 npm 或 GitHub Release 安装包。安装时按 npm 的 `latest` 安装金融数据 CLI。本地日线选源从 CLI 0.2.6 起可用。 [npm 包](https://www.npmjs.com/package/@hithink-tech/dsh-finance) · [下载插件 0.1.4](https://github.com/Hithink-Tech-Org/Financial-API/releases/download/dsh-finance-v0.1.4/hithink-tech-dsh-finance-0.1.4.tgz) · [从源码构建](#从源码构建)
 
 ### Windows Desktop
 
@@ -80,13 +80,13 @@
    - 从 npm 安装
 
      ```powershell
-     & 'C:\Program Files\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add '@hithink-tech/dsh-finance@0.1.2' --ignore-scripts
+     & 'C:\Program Files\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add '@hithink-tech/dsh-finance@0.1.4' --ignore-scripts
      ```
 
    - 使用 GitHub Release 安装包
 
      ```powershell
-     & 'C:\Program Files\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add 'D:\Downloads\hithink-tech-dsh-finance-0.1.2.tgz' --ignore-scripts
+     & 'C:\Program Files\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add 'D:\Downloads\hithink-tech-dsh-finance-0.1.4.tgz' --ignore-scripts
      ```
 
 3. 重新打开 Desktop，进入「插件 → 已安装」，找到「同花顺金融数据」并启用。左侧出现「同花顺金融数据」后，点击打开工作台。 [DSH Desktop 内置命令说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/README.zh.md#内置命令运行时)
@@ -99,13 +99,13 @@
    - 从 npm 安装
 
      ```sh
-     dsh plugin --profile web add @hithink-tech/dsh-finance@0.1.2 --ignore-scripts
+     dsh plugin --profile web add @hithink-tech/dsh-finance@0.1.4 --ignore-scripts
      ```
 
    - 使用 GitHub Release 安装包
 
      ```sh
-     dsh plugin --profile web add ./hithink-tech-dsh-finance-0.1.2.tgz --ignore-scripts
+     dsh plugin --profile web add ./hithink-tech-dsh-finance-0.1.4.tgz --ignore-scripts
      ```
 
 3. 运行 `dsh web` 或重启已有 Web 实例，再打开命令输出的地址。在「插件 → 已安装」确认「同花顺金融数据」已启用，再从左侧打开工作台。

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -71,13 +72,31 @@ async function checkHost(prefix) {
   for (const { id } of samples) assert.match(await getTemplateSample(id), /<html\b/iu, id);
 
   const tools = new Set();
-  const skills = new Set();
+  const skills = new Map();
+  const cliManifest = resolve('@hithink-tech/hithink-finance-cli/package.json');
+  const cliDirectory = path.dirname(cliManifest);
+  const cliSkillRoot = path.join(cliDirectory, 'skills');
+  const cliSkillEntries = await readdir(cliSkillRoot, { withFileTypes: true });
+  const cliSkills = cliSkillEntries.filter((entry) => entry.isDirectory() && /^hithink-finance-[a-z-]+$/u.test(entry.name))
+    .map(({ name }) => name);
+  assert(cliSkills.includes('hithink-finance-cli'), 'The installed CLI must provide its main finance skill.');
+  const cliSkillManifest = JSON.parse(await readFile(path.join(cliSkillRoot, 'manifest.json'), 'utf8'));
+  assert.equal(cliSkillManifest.protocolVersion, '1');
+  assert.equal(cliSkillManifest.cliVersion, JSON.parse(await readFile(cliManifest, 'utf8')).version);
+  for (const file of ['SKILL.md', 'references/auth-and-config.md', 'references/global-rules.md', 'references/market-snapshot.md']) {
+    assert(Object.hasOwn(cliSkillManifest.files, `hithink-finance-cli/${file}`), `Missing CLI skill index entry: ${file}`);
+  }
+  for (const [name, expected] of Object.entries(cliSkillManifest.files)) {
+    assert.match(name, /^hithink-finance-cli\/(?:SKILL\.md|references\/[a-z-]+\.md)$/u);
+    const content = await readFile(path.join(cliSkillRoot, name));
+    assert.equal(createHash('sha256').update(content).digest('hex'), expected, `Invalid CLI skill resource: ${name}`);
+  }
   const services = [];
   const disposers = [];
   try {
     await apply({
       tools: { register: (tool) => tools.add(tool.name) },
-      skills: { register: (skill) => skills.add(skill.name) },
+      skills: { register: (skill) => skills.set(skill.name, skill) },
       get: () => undefined,
       effect: (callback) => disposers.push(callback()),
       inject: (_names, callback) => callback({
@@ -87,7 +106,15 @@ async function checkHost(prefix) {
       }),
     });
     assert.deepEqual([...tools].sort((left, right) => left.localeCompare(right)), ['hithink_finance_render', 'hithink_finance_workbench_import']);
-    for (const skill of ['hithink-finance-dsh', 'hithink-finance-market']) assert(skills.has(skill));
+    assert.deepEqual(new Set(skills.keys()), new Set([...cliSkills, 'hithink-finance-dsh']));
+    for (const skill of skills.values()) {
+      assert(skill.content.trim(), `Missing registered skill content: ${skill.name}`);
+      assert(skill.description.trim(), `Missing registered skill description: ${skill.name}`);
+      const markdown = await readFile(skill.path, 'utf8');
+      assert(markdown.includes(skill.content), `Registered content differs from skill file: ${skill.name}`);
+      assert(markdown.includes(skill.description), `Registered description differs from skill file: ${skill.name}`);
+      assert.equal(skill.resourceBase.path, path.dirname(skill.path));
+    }
     assert.equal(services.length, 3);
   } finally {
     for (const dispose of disposers.toReversed()) await dispose();

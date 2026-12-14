@@ -4,6 +4,8 @@
 
 ## 准备候选版本
 
+当前候选为插件 `0.1.4`，新宿主验收基线为 DSH `0.3.0-rc.2`，并保留 `0.2.0-rc.2` 的兼容验证。`engines.dsh` 和两个 DSH SDK peer 范围显式包含 `^0.3.0-rc.2`；普通稳定版范围不会自动包含这个预发布版本。候选锁文件使用同版 DSH SDK 和 CLI `0.2.9`，CLI 依赖声明仍为 `latest`。
+
 1. 核对 `package.json` 和 `package-lock.json` 的版本。若需要配套新版 CLI，先确认所用 npm 源的 `latest` 已指向该版本，再更新锁文件。插件的依赖声明使用 `latest`。
 
    ```sh

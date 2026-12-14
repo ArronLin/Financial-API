@@ -7,7 +7,7 @@ description: 在 DeepSeek Harness 中使用同花顺金融数据 CLI 查询和�
 
 在 DSH Web 安装同花顺金融数据插件后，从左侧「同花顺金融数据」打开右栏。需要登录或重新授权时，请用户在右栏「设置」使用同花顺账号或 API Key 连接。认证凭据由账号页和 CLI 管理，取数复用已启用的连接。
 
-按原版 `hithink-finance-*` 领域 Skill 选择数据命令，用 DSH 原生 Bash 或 PowerShell 直接执行 `hithink-finance`。远端查询前调用 `hithink-finance auth status --format json` 检查连接。大结果按契约写入会话工作区，用展示工具的 `file` 传入路径。需要整形、对齐或计算指标时，用原生 Shell 将结果写入工作区 JSON，保留原始值、日期、缺失项和口径。
+按 `hithink-finance-cli` Skill 的命令索引选择数据命令和对应参考文档，用 DSH 原生 Bash 或 PowerShell 直接执行 `hithink-finance`。远端查询前调用 `hithink-finance auth status --format json` 检查连接。大结果按契约写入会话工作区，用展示工具的 `file` 传入路径。需要整形、对齐或计算指标时，用原生 Shell 将结果写入工作区 JSON，保留原始值、日期、缺失项和口径。
 
 - 查询、对比或一次性展示使用 `hithink_finance_render` 在对话中展示图表卡片。
 - 制作看板、以后回访、独立刷新或筛选时，按[看板创作和保存](references/workbench.md)编写页面，用 `hithink_finance_workbench_import` 直接保存。工具成功后告诉用户看板名和入口「同花顺金融数据」→「工作台」。
@@ -45,7 +45,7 @@ hithink-finance schema market.snapshot --format json
 
 ## 直接传入工作区 CLI JSON 文件
 
-例如原版领域 Skill 选出的命令已把成功响应写入会话工作区的 `snapshot.json`，记录所在路径是 `data.item`。用下列参数调用 `hithink_finance_render`，文件由展示工具读取。
+例如 `hithink-finance-cli` Skill 选出的命令已把成功响应写入会话工作区的 `snapshot.json`，记录所在路径是 `data.item`。用下列参数调用 `hithink_finance_render`，文件由展示工具读取。
 
 ```json
 {

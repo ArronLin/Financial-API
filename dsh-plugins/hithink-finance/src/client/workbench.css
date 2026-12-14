@@ -33,6 +33,10 @@ body[data-ds-dark-theme] .hf-wb, :root[data-ds-dark-theme] .hf-wb {
 .hf-wb-panels { position: relative; min-height: 0; min-width: 0; }
 .hf-wb-body { position: absolute; inset: 0; overflow: auto; scrollbar-color: var(--hf-border) transparent; }
 .hf-wb-docs { overflow: hidden; }
+.hf-docs-reference { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.hf-docs-reference > .hf-docs-frame { flex: 1; }
+.hf-docs-external { flex: none; margin: 0; padding: 10px 16px; color: var(--hf-text); background: var(--hf-fill); border-bottom: 1px solid var(--hf-border); }
+.hf-docs-external a { color: inherit; text-decoration: underline; }
 .hf-wb-docs[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
 
 .hf-wb-nav {
