@@ -27,7 +27,13 @@ from typing import Any, Iterable, Literal, Optional
 
 import requests
 
-from marketdb.credentials import resolve_api_key
+from marketdb.credentials import resolve_endpoint_key
+from marketdb.url_guard import (
+    UntrustedEndpointError,
+    custom_origin_allowed,
+    is_official_origin,
+    validate_endpoint_url,
+)
 
 BASE_URL = "https://fuyao.aicubes.cn"
 SKILL_ROOT = Path(__file__).resolve().parent.parent
@@ -105,8 +111,10 @@ def _session() -> requests.Session:
     return _default_config.session
 
 
-def _token() -> str:
-    tok = resolve_api_key()
+def _token(base_url: str = BASE_URL) -> str:
+    tok = resolve_endpoint_key(base_url)
+    if not tok and not is_official_origin(base_url):
+        raise RuntimeError("Custom endpoints require MARKETDB_CUSTOM_API_KEY.")
     if not tok:
         raise RuntimeError(
             "HITHINK_FINANCE_API_KEY or the user credential file is required. "
@@ -135,9 +143,15 @@ def _get(path: str, params: dict[str, Any], *, batch: bool = False) -> Any:
     """Low-level GET with retry on RETRY_CODES / network errors. Returns the
     response envelope `data` payload; raises FuyaoApiError on business failure.
     """
-    url = f"{_default_config.base_url}{path}"
+    base_url = validate_endpoint_url(
+        _default_config.base_url,
+        label="BASE_URL",
+        allow_custom_origin=custom_origin_allowed(),
+        allow_path=False,
+    )
+    url = f"{base_url}{path}"
     clean_params = {k: v for k, v in params.items() if v is not None}
-    headers = {"X-api-key": _token()}
+    headers = {"X-api-key": _token(base_url)}
     last_exc: Optional[Exception] = None
     attempts = 1 if batch else MAX_RETRIES
     for attempt in range(attempts):
@@ -147,7 +161,13 @@ def _get(path: str, params: dict[str, Any], *, batch: bool = False) -> Any:
                 params=clean_params,
                 headers=headers,
                 timeout=_default_config.timeout,
+                allow_redirects=False,
             )
+            status_code = getattr(resp, "status_code", None)
+            if isinstance(status_code, int) and 300 <= status_code < 400:
+                raise UntrustedEndpointError(
+                    f"Refusing redirect ({status_code}) on authenticated Fuyao API request to {url}"
+                )
             resp.raise_for_status()
             payload = resp.json()
         except (requests.ConnectionError, requests.Timeout) as exc:
