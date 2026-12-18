@@ -28,6 +28,7 @@ from typing import Any, Iterable, Literal, Optional
 import requests
 
 from marketdb.credentials import resolve_endpoint_key
+from marketdb.quota import daily_limit_reached, response_envelope
 from marketdb.url_guard import (
     UntrustedEndpointError,
     custom_origin_allowed,
@@ -168,8 +169,7 @@ def _get(path: str, params: dict[str, Any], *, batch: bool = False) -> Any:
                 raise UntrustedEndpointError(
                     f"Refusing redirect ({status_code}) on authenticated Fuyao API request to {url}"
                 )
-            resp.raise_for_status()
-            payload = resp.json()
+            payload = response_envelope(resp)
         except (requests.ConnectionError, requests.Timeout) as exc:
             if batch:
                 raise
@@ -182,7 +182,7 @@ def _get(path: str, params: dict[str, Any], *, batch: bool = False) -> Any:
             if batch:
                 _validate_batch_payload(data, historical=path.endswith("/historical-batch"))
             return {} if data is None else data
-        if code in RETRY_CODES and attempt < attempts - 1:
+        if code in RETRY_CODES and attempt < attempts - 1 and not daily_limit_reached(payload):
             time.sleep(RETRY_BASE_SECONDS * (2**attempt))
             continue
         raise FuyaoApiError(

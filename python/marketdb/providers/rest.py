@@ -7,6 +7,7 @@ from typing import Any, Iterator
 
 import requests
 
+from marketdb.quota import daily_limit_reached, response_envelope
 from marketdb.url_guard import UntrustedEndpointError, validate_endpoint_url
 
 
@@ -85,8 +86,7 @@ class RestProvider:
                     raise UntrustedEndpointError(
                         f"Refusing redirect ({resp.status_code}) on authenticated REST request to {url}"
                     )
-                resp.raise_for_status()
-                body = resp.json()
+                body = response_envelope(resp)
             except UntrustedEndpointError:
                 raise
             except (requests.RequestException, ValueError) as exc:
@@ -100,7 +100,7 @@ class RestProvider:
             code = body.get("code", -1)
             if code != 0:
                 # 4001 = rate limit, 5xx = upstream — retry; otherwise fail fast.
-                if code in (4001, 5001, 5002, 5003) and attempt < self.max_retries:
+                if code in (4001, 5001, 5002, 5003) and attempt < self.max_retries and not daily_limit_reached(body):
                     self._sleep_with_jitter(
                         self.backoff_seconds * attempt,
                         self._parse_retry_after(resp),
